@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { FocusMonitor, FocusOrigin } from '@angular/cdk/a11y';
 import { ExtendedKeyboardEvent, HotkeysService } from 'angular2-hotkeys';
 import { BehaviorSubject } from 'rxjs';
 import { DialogService } from '../dialog/dialog.service';
@@ -145,38 +146,44 @@ describe('ShortcutsService', () => {
     }
 
     /**
-     * A keydown on a focused button. `byPointer` presses the button first,
-     * as a click does in Chrome.
+     * A keydown on a button that `origin` focused, placed in `parent`.
+     * FocusMonitor.focusVia stands in for the browser's own focus.
      */
-    function onButton(byPointer = false): KeyboardEvent {
-      const button = document.body.appendChild(
-        document.createElement('button')
-      );
-      // The cdk reads a mousedown with no button or no click count as a
-      // screen reader's.
-      if (byPointer) {
-        button.dispatchEvent(
-          new MouseEvent('mousedown', { bubbles: true, buttons: 1, detail: 1 })
-        );
-      }
-      button.focus();
+    function onButton(
+      origin: FocusOrigin = 'keyboard',
+      parent: HTMLElement = document.body
+    ): KeyboardEvent {
+      const button = parent.appendChild(document.createElement('button'));
+      TestBed.inject(FocusMonitor).focusVia(button, origin);
       return keydownOn(button);
     }
 
-    it('adds a sibling on Enter on a button a click focused', () => {
-      expect(press('enter', onButton(true))).toBe(false);
-      expect(mmpService.addSibling).toHaveBeenCalledTimes(1);
-    });
+    /** An element of the cdk overlay, where menus and dialogs render. */
+    function overlay(): HTMLElement {
+      const container = document.createElement('div');
+      container.className = 'cdk-overlay-container';
+      return document.body.appendChild(container);
+    }
 
-    it('leaves Enter to a button the keyboard focused after a click elsewhere', () => {
-      document.body.dispatchEvent(
-        new MouseEvent('mousedown', { bubbles: true, buttons: 1, detail: 1 })
-      );
-      document.body.dispatchEvent(
-        new KeyboardEvent('keydown', { bubbles: true, key: 'Tab' })
-      );
+    it.each(['mouse', 'touch'] as const)(
+      'adds a sibling on Enter on a page button a %s focused',
+      origin => {
+        expect(press('enter', onButton(origin))).toBe(false);
+        expect(mmpService.addSibling).toHaveBeenCalledTimes(1);
+      }
+    );
 
-      expect(press('enter', onButton())).toBe(true);
+    it.each(['keyboard', 'program'] as const)(
+      'leaves Enter to a page button the %s focused',
+      origin => {
+        expect(press('enter', onButton(origin))).toBe(true);
+      }
+    );
+
+    // A mouse that opens a menu leaves the focus on its first item.
+    it('leaves Enter to a menu item the mouse focused', () => {
+      expect(press('enter', onButton('mouse', overlay()))).toBe(true);
+      expect(mmpService.addSibling).not.toHaveBeenCalled();
     });
 
     it('adds a child on Tab with no control focused', () => {

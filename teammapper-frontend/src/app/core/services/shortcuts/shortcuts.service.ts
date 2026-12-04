@@ -343,18 +343,23 @@ export class ShortcutsService implements OnDestroy {
   }
 
   /**
-   * Whether the key went to a control the keyboard or the app focused, such
-   * as a link in a node or the button a dialog gave the focus back to.
-   * Chrome also focuses a button the mouse or a touch presses, and that
-   * focus does not count, so Enter after a click on Bold adds a sibling.
-   * `:focus-visible` cannot tell the two apart: Chrome turns it on at the
-   * keydown (the E2E for a click on Bold failed with it).
+   * Whether the key went to a focused control. A page control the mouse or
+   * a touch focused does not count, since Chrome focuses a clicked button:
+   * Enter after a click on Bold adds a sibling. A menu or dialog in the cdk
+   * overlay always counts, since a mouse that opens a menu leaves the focus
+   * on its first item. Chrome turns `:focus-visible` on at the keydown, so
+   * it cannot tell a click from a keyboard focus.
+   *
+   * shortcut: clicking a button the keyboard already focused fires no focus
+   * event, so that button keeps Enter; track pointer presses if it matters.
    */
   private controlHasFocus(event?: KeyboardEvent): boolean {
     const target = event?.target;
+    if (!(target instanceof Element) || target === document.body) return false;
+
     const byPointer =
       this.focusOrigin === 'mouse' || this.focusOrigin === 'touch';
-    return target instanceof Element && target !== document.body && !byPointer;
+    return !byPointer || target.closest('.cdk-overlay-container') !== null;
   }
 
   /**

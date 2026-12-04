@@ -66,6 +66,19 @@ test.describe('XMind keys', () => {
     await expect(nodes(page)).toHaveCount(3);
   });
 
+  test('Enter on a menu the mouse opened picks the item', async ({ page }) => {
+    await page.getByText('Root node').click();
+    await page.locator('#menu-export').click();
+    // The menu takes the focus once it has opened.
+    await expect(page.locator('.cdk-overlay-container :focus')).toHaveCount(1);
+
+    const download = page.waitForEvent('download');
+    await page.keyboard.press('Enter');
+
+    expect((await download).suggestedFilename()).toMatch(/\.json$/);
+    await expect(nodes(page)).toHaveCount(1);
+  });
+
   test('Shift+Enter in a name edit breaks the line and adds no node', async ({
     page,
   }) => {
