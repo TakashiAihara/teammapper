@@ -52,6 +52,20 @@ test.describe('XMind keys', () => {
     );
   });
 
+  test('Enter adds a sibling after a click on a toolbar button', async ({
+    page,
+  }) => {
+    await page.getByText('Root node').click();
+    await page.keyboard.press('Tab');
+    await name(page, 'First');
+    await page.locator('#bold-button').click();
+
+    await page.keyboard.press('Enter');
+    await name(page, 'Second');
+
+    await expect(nodes(page)).toHaveCount(3);
+  });
+
   test('Shift+Enter in a name edit breaks the line and adds no node', async ({
     page,
   }) => {
@@ -64,7 +78,9 @@ test.describe('XMind keys', () => {
     await page.keyboard.press('Enter');
 
     await expect(nodes(page)).toHaveCount(2);
-    await expect(page.getByText('Line one')).toContainText('Line two');
+    expect(await page.getByText('Line one').innerText()).toMatch(
+      /Line one\s*\n\s*Line two/
+    );
   });
 
   test('F2 edits the name of the selection', async ({ page }) => {

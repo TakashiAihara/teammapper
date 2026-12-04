@@ -5,6 +5,10 @@ import { ShortcutsService } from 'src/app/core/services/shortcuts/shortcuts.serv
 import { ShortcutListComponent } from './shortcut-list.component';
 
 describe('ShortcutListComponent', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   function render(hotKeys: Hotkey[]): HTMLElement {
     TestBed.configureTestingModule({
       imports: [ShortcutListComponent, TranslateModule.forRoot()],

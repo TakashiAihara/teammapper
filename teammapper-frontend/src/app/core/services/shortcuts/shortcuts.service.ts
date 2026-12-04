@@ -1,7 +1,7 @@
 import { Injectable, OnDestroy, inject } from '@angular/core';
 import { MmpService } from '../mmp/mmp.service';
 import { Hotkey, HotkeysService } from 'angular2-hotkeys';
-import { distinctUntilChanged, Subscription } from 'rxjs';
+import { distinctUntilChanged, fromEvent, Subscription } from 'rxjs';
 import { SettingsService } from '../settings/settings.service';
 import { DialogService } from '../dialog/dialog.service';
 
@@ -34,6 +34,8 @@ export class ShortcutsService implements OnDestroy {
   private hotKeys: Hotkey[] = [];
   private editMode: boolean | null = null;
   private mapCreated = false;
+  private pointerTarget: EventTarget | null = null;
+  private focusFromPointer = false;
   private readonly subscriptions = new Subscription();
 
   /**
@@ -55,6 +57,30 @@ export class ShortcutsService implements OnDestroy {
     this.subscriptions.add(
       this.mmpService.mapCreated$.subscribe(created => {
         this.mapCreated = created;
+      })
+    );
+    this.trackFocusOrigin();
+  }
+
+  /**
+   * Remember whether the current focus came from a pointer press on the
+   * focused control. The browser fires pointerdown before focusin.
+   */
+  private trackFocusOrigin() {
+    const options = { capture: true };
+    this.subscriptions.add(
+      fromEvent(document, 'pointerdown', options).subscribe(event => {
+        this.pointerTarget = event.target;
+      })
+    );
+    this.subscriptions.add(
+      fromEvent(document, 'focusin', options).subscribe(event => {
+        const target = event.target;
+        this.focusFromPointer =
+          target instanceof Node &&
+          this.pointerTarget instanceof Node &&
+          target.contains(this.pointerTarget);
+        this.pointerTarget = null;
       })
     );
   }
@@ -316,21 +342,32 @@ export class ShortcutsService implements OnDestroy {
       ...options,
       callback: event => {
         if (options.mapFocusOnly && this.controlHasFocus(event)) return true;
-        if (!this.mapCreated) return;
-        if (this.mmpService.isArrowMode() && !options.duringArrowMode) return;
+
+        // A key a control owns goes back to the browser while the map is idle.
+        const idle = options.mapFocusOnly ? true : undefined;
+        if (!this.mapCreated) return idle;
+        if (this.mmpService.isArrowMode() && !options.duringArrowMode) {
+          return idle;
+        }
         return options.callback(event);
       },
     };
   }
 
   /**
-   * Whether the key went to a focused control. Nothing on the map takes the
-   * focus except a name being edited, and angular2-hotkeys already leaves
-   * keys in that to the edit.
+   * Whether the key went to a control the keyboard or the app focused, such
+   * as a link in a node or the button a dialog gave the focus back to.
+   * Chrome also focuses a button the mouse clicks, and that focus does not
+   * count, so Enter after a click on Bold still adds a sibling. Chrome turns
+   * `:focus-visible` on at the keydown, so it cannot tell the two apart.
    */
   private controlHasFocus(event?: KeyboardEvent): boolean {
     const target = event?.target;
-    return target instanceof Element && target !== document.body;
+    return (
+      target instanceof Element &&
+      target !== document.body &&
+      !this.focusFromPointer
+    );
   }
 
   /**

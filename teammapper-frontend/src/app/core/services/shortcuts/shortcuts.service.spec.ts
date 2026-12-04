@@ -144,12 +144,31 @@ describe('ShortcutsService', () => {
       return event;
     }
 
-    /** A keydown whose target is a focused button. */
-    function onButton(): KeyboardEvent {
-      return keydownOn(
-        document.body.appendChild(document.createElement('button'))
+    /**
+     * A keydown on a focused button. `byPointer` presses the button first,
+     * as a click does in Chrome.
+     */
+    function onButton(byPointer = false): KeyboardEvent {
+      const button = document.body.appendChild(
+        document.createElement('button')
       );
+      if (byPointer) {
+        button.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      }
+      button.focus();
+      return keydownOn(button);
     }
+
+    it('adds a sibling on Enter on a button a click focused', () => {
+      expect(press('enter', onButton(true))).toBe(false);
+      expect(mmpService.addSibling).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves Enter to a button the keyboard focused after a click elsewhere', () => {
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+      expect(press('enter', onButton())).toBe(true);
+    });
 
     it('adds a child on Tab with no control focused', () => {
       expect(press('tab', keydownOn(document.body))).toBe(false);
@@ -171,6 +190,25 @@ describe('ShortcutsService', () => {
       mapCreated.next(false);
 
       expect(press('tab', onButton())).toBe(true);
+    });
+
+    it.each([
+      ['before the map exists', () => mapCreated.next(false)],
+      ['during arrow mode', () => mmpService.isArrowMode.mockReturnValue(true)],
+    ])(
+      'leaves Tab with no control focused to the browser %s',
+      (_label, idle) => {
+        idle();
+
+        expect(press('tab', keydownOn(document.body))).toBe(true);
+        expect(mmpService.addNode).not.toHaveBeenCalled();
+      }
+    );
+
+    it('keeps + from the browser before the map exists', () => {
+      mapCreated.next(false);
+
+      expect(press('+', keydownOn(document.body))).toBe(false);
     });
 
     // Closing a dialog gives the focus back to the button that opened it.
