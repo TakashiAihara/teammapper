@@ -15,7 +15,8 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  # fork only: an image name must be lowercase, and the owner is not.
+  IMAGE_NAME: takashiaihara/teammapper
 
 jobs:
   build:
