@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { FocusMonitor, FocusOrigin } from '@angular/cdk/a11y';
-import { ExtendedKeyboardEvent, HotkeysService } from 'angular2-hotkeys';
+import { HotkeysService } from 'angular2-hotkeys';
 import { BehaviorSubject } from 'rxjs';
 import { DialogService } from '../dialog/dialog.service';
 import { MmpService } from '../mmp/mmp.service';
@@ -38,16 +37,13 @@ describe('ShortcutsService', () => {
   };
 
   /** Run the callback of the hotkey bound to `combo`. */
-  function press(
-    combo: string,
-    event = new KeyboardEvent('keydown')
-  ): boolean | ExtendedKeyboardEvent {
+  function press(combo: string): void {
     const hotkey = service
       .getHotKeys()
       .find(candidate => candidate.combo.includes(combo));
     if (!hotkey) throw new Error(`No hotkey for ${combo}`);
 
-    return hotkey.callback(event, combo);
+    hotkey.callback(new KeyboardEvent('keydown'), combo);
   }
 
   beforeEach(() => {
@@ -134,102 +130,9 @@ describe('ShortcutsService', () => {
   });
 
   describe('XMind keys', () => {
-    afterEach(() => {
-      document.body.innerHTML = '';
-    });
+    it.each(['tab', '+'])('adds a child on %s', combo => {
+      press(combo);
 
-    /** A keydown whose target is `target`, as the browser sends it. */
-    function keydownOn(target: Element): KeyboardEvent {
-      const event = new KeyboardEvent('keydown');
-      Object.defineProperty(event, 'target', { value: target });
-      return event;
-    }
-
-    /**
-     * A keydown on a button that `origin` focused, placed in `parent`.
-     * FocusMonitor.focusVia stands in for the browser's own focus.
-     */
-    function onButton(
-      origin: FocusOrigin = 'keyboard',
-      parent: HTMLElement = document.body
-    ): KeyboardEvent {
-      const button = parent.appendChild(document.createElement('button'));
-      TestBed.inject(FocusMonitor).focusVia(button, origin);
-      return keydownOn(button);
-    }
-
-    /** An element of the cdk overlay, where menus and dialogs render. */
-    function overlay(): HTMLElement {
-      const container = document.createElement('div');
-      container.className = 'cdk-overlay-container';
-      return document.body.appendChild(container);
-    }
-
-    it.each(['mouse', 'touch'] as const)(
-      'adds a sibling on Enter on a page button a %s focused',
-      origin => {
-        expect(press('enter', onButton(origin))).toBe(false);
-        expect(mmpService.addSibling).toHaveBeenCalledTimes(1);
-      }
-    );
-
-    it.each(['keyboard', 'program'] as const)(
-      'leaves Enter to a page button the %s focused',
-      origin => {
-        expect(press('enter', onButton(origin))).toBe(true);
-      }
-    );
-
-    // A mouse that opens a menu leaves the focus on its first item.
-    it('leaves Enter to a menu item the mouse focused', () => {
-      expect(press('enter', onButton('mouse', overlay()))).toBe(true);
-      expect(mmpService.addSibling).not.toHaveBeenCalled();
-    });
-
-    it('adds a child on Tab with no control focused', () => {
-      expect(press('tab', keydownOn(document.body))).toBe(false);
-      expect(mmpService.addNode).toHaveBeenCalledTimes(1);
-    });
-
-    it.each(['tab', 'enter', 'shift+enter'])(
-      'leaves %s on a focused button to the browser',
-      combo => {
-        expect(press(combo, onButton())).toBe(true);
-        expect({
-          added: mmpService.addNode.mock.calls.length,
-          siblings: mmpService.addSibling.mock.calls.length,
-        }).toEqual({ added: 0, siblings: 0 });
-      }
-    );
-
-    it('leaves Tab on a focused button to the browser before the map exists', () => {
-      mapCreated.next(false);
-
-      expect(press('tab', onButton())).toBe(true);
-    });
-
-    it.each([
-      ['before the map exists', () => mapCreated.next(false)],
-      ['during arrow mode', () => mmpService.isArrowMode.mockReturnValue(true)],
-    ])(
-      'leaves Tab with no control focused to the browser %s',
-      (_label, idle) => {
-        idle();
-
-        expect(press('tab', keydownOn(document.body))).toBe(true);
-        expect(mmpService.addNode).not.toHaveBeenCalled();
-      }
-    );
-
-    it('keeps + from the browser before the map exists', () => {
-      mapCreated.next(false);
-
-      expect(press('+', keydownOn(document.body))).toBe(false);
-    });
-
-    // Closing a dialog gives the focus back to the button that opened it.
-    it('still adds a child on + with a focused button', () => {
-      expect(press('+', onButton())).toBe(false);
       expect(mmpService.addNode).toHaveBeenCalledTimes(1);
     });
 
@@ -237,13 +140,13 @@ describe('ShortcutsService', () => {
       ['enter', 'after'],
       ['shift+enter', 'before'],
     ])('adds a sibling on %s, %s the selection', (combo, position) => {
-      press(combo, keydownOn(document.body));
+      press(combo);
 
       expect(mmpService.addSibling.mock.calls).toEqual([[position]]);
     });
 
-    it('edits the name on F2', () => {
-      press('f2');
+    it.each(['f2', 'space'])('edits the name on %s', combo => {
+      press(combo);
 
       expect(mmpService.editNode).toHaveBeenCalledTimes(1);
     });

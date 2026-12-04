@@ -1,7 +1,7 @@
 import { Injectable, OnDestroy, inject } from '@angular/core';
 import { MmpService } from '../mmp/mmp.service';
 import { Hotkey, HotkeysService } from 'angular2-hotkeys';
-import { FocusMonitor, FocusOrigin } from '@angular/cdk/a11y';
+
 import { distinctUntilChanged, Subscription } from 'rxjs';
 import { SettingsService } from '../settings/settings.service';
 import { DialogService } from '../dialog/dialog.service';
@@ -14,13 +14,7 @@ interface HotkeyOptions {
   duringArrowMode?: boolean;
   /** Whether the shortcut drives arrow mode, which the `arrows` flag gates. */
   arrowsFlag?: boolean;
-  /**
-   * Whether a focused control owns the key (Tab moves the focus, Enter
-   * presses a button), so the shortcut acts only while no control has focus.
-   */
-  mapFocusOnly?: boolean;
-  /** Return true to leave the key to the browser. */
-  callback: (event?: KeyboardEvent) => boolean | void;
+  callback: (event?: KeyboardEvent) => void;
 }
 
 @Injectable({
@@ -31,12 +25,11 @@ export class ShortcutsService implements OnDestroy {
   private hotkeysService = inject(HotkeysService);
   private settingsService = inject(SettingsService);
   private dialogService = inject(DialogService);
-  private focusMonitor = inject(FocusMonitor);
 
   private hotKeys: Hotkey[] = [];
   private editMode: boolean | null = null;
   private mapCreated = false;
-  private focusOrigin: FocusOrigin = null;
+
   private readonly subscriptions = new Subscription();
 
   /**
@@ -60,21 +53,10 @@ export class ShortcutsService implements OnDestroy {
         this.mapCreated = created;
       })
     );
-    this.trackFocusOrigin();
-  }
-
-  /** Remember how the focus inside the page last moved. */
-  private trackFocusOrigin() {
-    this.subscriptions.add(
-      this.focusMonitor.monitor(document.body, true).subscribe(origin => {
-        this.focusOrigin = origin;
-      })
-    );
   }
 
   ngOnDestroy() {
     this.subscriptions.unsubscribe();
-    this.focusMonitor.stopMonitoring(document.body);
   }
 
   public registerHotKeys() {
@@ -122,9 +104,9 @@ export class ShortcutsService implements OnDestroy {
 
     const editHotkeys: HotkeyOptions[] = [
       {
+        // Tab adds a child as in XMind, even on a focused button.
         keys: 'tab',
         description: 'TOOLTIPS.ADD_NODE',
-        mapFocusOnly: true,
         callback: () => {
           this.mmpService.addNode();
         },
@@ -139,7 +121,6 @@ export class ShortcutsService implements OnDestroy {
       {
         keys: 'enter',
         description: 'TOOLTIPS.ADD_SIBLING_NODE',
-        mapFocusOnly: true,
         callback: () => {
           this.mmpService.addSibling('after');
         },
@@ -147,7 +128,6 @@ export class ShortcutsService implements OnDestroy {
       {
         keys: 'shift+enter',
         description: 'TOOLTIPS.ADD_SIBLING_NODE_BEFORE',
-        mapFocusOnly: true,
         callback: () => {
           this.mmpService.addSibling('before');
         },
@@ -241,7 +221,7 @@ export class ShortcutsService implements OnDestroy {
         },
       },
       {
-        keys: 'f2',
+        keys: ['f2', 'space'],
         description: 'TOOLTIPS.START_EDIT_NODE',
         callback: () => {
           this.mmpService.editNode();
@@ -321,45 +301,18 @@ export class ShortcutsService implements OnDestroy {
   }
 
   /**
-   * Leave a `mapFocusOnly` key to a focused control. Otherwise make the hot
-   * key do nothing while no map exists, and while arrow mode is active
-   * unless the hot key is marked `duringArrowMode`.
+   * Make the hot key do nothing while no map exists, and while arrow mode is
+   * active unless the hot key is marked `duringArrowMode`.
    */
   private requireMap(options: HotkeyOptions): HotkeyOptions {
     return {
       ...options,
       callback: event => {
-        if (options.mapFocusOnly && this.controlHasFocus(event)) return true;
-
-        // A key a control owns goes back to the browser while the map is idle.
-        const idle = options.mapFocusOnly ? true : undefined;
-        if (!this.mapCreated) return idle;
-        if (this.mmpService.isArrowMode() && !options.duringArrowMode) {
-          return idle;
-        }
-        return options.callback(event);
+        if (!this.mapCreated) return;
+        if (this.mmpService.isArrowMode() && !options.duringArrowMode) return;
+        options.callback(event);
       },
     };
-  }
-
-  /**
-   * Whether the key went to a focused control. A page control the mouse or
-   * a touch focused does not count, since Chrome focuses a clicked button:
-   * Enter after a click on Bold adds a sibling. A menu or dialog in the cdk
-   * overlay always counts, since a mouse that opens a menu leaves the focus
-   * on its first item. Chrome turns `:focus-visible` on at the keydown, so
-   * it cannot tell a click from a keyboard focus.
-   *
-   * shortcut: clicking a button the keyboard already focused fires no focus
-   * event, so that button keeps Enter; track pointer presses if it matters.
-   */
-  private controlHasFocus(event?: KeyboardEvent): boolean {
-    const target = event?.target;
-    if (!(target instanceof Element) || target === document.body) return false;
-
-    const byPointer =
-      this.focusOrigin === 'mouse' || this.focusOrigin === 'touch';
-    return !byPointer || target.closest('.cdk-overlay-container') !== null;
   }
 
   /**
@@ -375,7 +328,11 @@ export class ShortcutsService implements OnDestroy {
   private getHotKey(options: HotkeyOptions) {
     return new Hotkey(
       options.keys,
-      (event: KeyboardEvent) => options.callback(event) === true,
+      (event: KeyboardEvent) => {
+        options.callback(event);
+
+        return false;
+      },
       undefined,
       options.description
     );
