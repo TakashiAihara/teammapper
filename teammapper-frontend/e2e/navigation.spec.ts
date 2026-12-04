@@ -73,7 +73,8 @@ test.describe('info dialog', () => {
     await expect(
       dialog(page).getByRole('heading', { name: 'Keyboard shortcuts' })
     ).toBeVisible();
-    await expect(dialog(page).getByText('Adds a node')).toBeVisible();
+    // Tab and + each list the shortcut.
+    await expect(dialog(page).getByText('Adds a node')).toHaveCount(2);
     expect(page.url()).toBe(mapUrl);
 
     await page.getByRole('button', { name: 'Close' }).click();

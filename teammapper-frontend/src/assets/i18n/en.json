@@ -57,6 +57,8 @@
     "IMAGE_SIZE": "Changes the size of the node image",
     "START_EDIT_NODE": "Edit node text",
     "ADD_NODE": "Adds a node",
+    "ADD_SIBLING_NODE": "Adds a sibling node after",
+    "ADD_SIBLING_NODE_BEFORE": "Adds a sibling node before",
     "ADD_TREE": "Add a tree",
     "REMOVE_NODE": "Removes the selected arrow or node",
     "CONNECT_WITH_ARROW": "Connect the selected node with an arrow",

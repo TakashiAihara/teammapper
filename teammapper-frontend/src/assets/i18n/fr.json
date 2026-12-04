@@ -57,6 +57,8 @@
     "TEXT_SIZE": "Change la taille du texte et du noeud",
     "IMAGE_SIZE": "Change la taille de l'image du noeud",
     "ADD_NODE": "Ajoute un noeud",
+    "ADD_SIBLING_NODE": "Ajoute un noeud frère après",
+    "ADD_SIBLING_NODE_BEFORE": "Ajoute un noeud frère avant",
     "ADD_TREE": "Ajoute un arbre",
     "REMOVE_NODE": "Supprime la flèche ou le noeud sélectionné",
     "CONNECT_WITH_ARROW": "Relie le noeud sélectionné avec une flèche",

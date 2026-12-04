@@ -28,6 +28,9 @@ describe('ShortcutsService', () => {
     getAdditionalMapOptions: jest.Mock;
     removeSelected: jest.Mock;
     addNode: jest.Mock;
+    addSibling: jest.Mock;
+    editNode: jest.Mock;
+    copyNode: jest.Mock;
     startArrowMode: jest.Mock;
     stopArrowMode: jest.Mock;
     isArrowMode: jest.Mock;
@@ -52,6 +55,9 @@ describe('ShortcutsService', () => {
       updateNode: jest.fn(),
       removeSelected: jest.fn(),
       addNode: jest.fn(),
+      addSibling: jest.fn(),
+      editNode: jest.fn(),
+      copyNode: jest.fn(),
       startArrowMode: jest.fn(),
       stopArrowMode: jest.fn(),
       isArrowMode: jest.fn().mockReturnValue(false),
@@ -121,6 +127,36 @@ describe('ShortcutsService', () => {
     press('alt+s');
 
     expect(dialogService.openSettingsDialog).toHaveBeenCalledTimes(1);
+  });
+
+  describe('XMind keys', () => {
+    it.each(['tab', '+'])('adds a child on %s', combo => {
+      press(combo);
+
+      expect(mmpService.addNode).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['enter', 'after'],
+      ['shift+enter', 'before'],
+    ])('adds a sibling on %s, %s the selection', (combo, position) => {
+      press(combo);
+
+      expect(mmpService.addSibling.mock.calls).toEqual([[position]]);
+    });
+
+    it.each(['f2', 'space'])('edits the name on %s', combo => {
+      press(combo);
+
+      expect(mmpService.editNode).toHaveBeenCalledTimes(1);
+    });
+
+    // `mod` is Cmd on a Mac and Ctrl elsewhere.
+    it('copies on mod+c', () => {
+      press('mod+c');
+
+      expect(mmpService.copyNode).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('remove', () => {

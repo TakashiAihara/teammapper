@@ -116,6 +116,7 @@ describe('MmpService', () => {
     childNodesHidden: jest.fn(),
     distributeNodes: jest.fn(),
     nodeChildren: jest.fn(),
+    exportNode: jest.fn(),
     addTree: jest.fn(),
     protectBranch: jest.fn(),
     protectingNode: jest.fn(),
@@ -657,6 +658,88 @@ describe('MmpService', () => {
           { name: '' },
           'second-root'
         );
+      });
+    });
+
+    describe('addSibling', () => {
+      const parent = { id: 'p', coordinates: { x: 0, y: 0 } };
+      const node = (id: string, x: number, y: number) => ({
+        id,
+        parent: 'p',
+        coordinates: { x, y },
+      });
+      const selected = node('s', 200, 100);
+
+      beforeEach(() => {
+        mockMap.selectNode.mockReturnValue(selected);
+        mockMap.exportNode.mockReturnValue(parent);
+        mockMap.addNode.mockReturnValue({ id: 'new' });
+      });
+
+      it.each([
+        ['after', 140],
+        ['before', 60],
+      ] as const)(
+        'puts a sibling %s halfway to the neighbor on the same side',
+        (position, y) => {
+          mockMap.nodeChildren.mockReturnValue([
+            node('above', 200, 20),
+            selected,
+            node('below', 200, 180),
+            // On the other side of the parent, so never a neighbor.
+            node('left', -200, 110),
+            node('left2', -200, 90),
+          ]);
+
+          service.addSibling(position);
+
+          expect(mockMap.addNode).toHaveBeenCalledWith(
+            { name: '', coordinates: { x: 200, y } },
+            'p'
+          );
+        }
+      );
+
+      it.each([
+        ['after', 160],
+        ['before', 40],
+      ] as const)(
+        'puts a sibling %s one gap away without a neighbor',
+        (position, y) => {
+          mockMap.nodeChildren.mockReturnValue([selected]);
+
+          service.addSibling(position);
+
+          expect(mockMap.addNode).toHaveBeenCalledWith(
+            { name: '', coordinates: { x: 200, y } },
+            'p'
+          );
+        }
+      );
+
+      it('selects the sibling and edits its name', () => {
+        mockMap.nodeChildren.mockReturnValue([selected]);
+
+        service.addSibling('after');
+
+        expect(mockMap.selectNode).toHaveBeenLastCalledWith('new');
+        expect(mockMap.editNode).toHaveBeenCalled();
+      });
+
+      it('adds a child to a selected root', () => {
+        mockMap.selectNode.mockReturnValue({ id: 'root', parent: null });
+
+        service.addSibling('after');
+
+        expect(mockMap.addNode).toHaveBeenCalledWith({ name: '' }, 'root');
+      });
+
+      it('adds nothing with nothing selected', () => {
+        mockMap.selectNode.mockReturnValue(null);
+
+        service.addSibling('before');
+
+        expect(mockMap.addNode).not.toHaveBeenCalled();
       });
     });
 

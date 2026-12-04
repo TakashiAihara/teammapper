@@ -57,6 +57,8 @@
     "IMAGE_SIZE": "Bildgröße",
     "START_EDIT_NODE": "Knoten Text bearbeiten",
     "ADD_NODE": "Knoten hinzufügen",
+    "ADD_SIBLING_NODE": "Geschwisterknoten danach hinzufügen",
+    "ADD_SIBLING_NODE_BEFORE": "Geschwisterknoten davor hinzufügen",
     "ADD_TREE": "Baum hinzufügen",
     "REMOVE_NODE": "Ausgewählten Pfeil oder Knoten löschen",
     "CONNECT_WITH_ARROW": "Ausgewählten Knoten mit einem Pfeil verbinden",

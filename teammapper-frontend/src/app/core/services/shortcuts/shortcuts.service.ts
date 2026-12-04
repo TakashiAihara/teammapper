@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy, inject } from '@angular/core';
 import { MmpService } from '../mmp/mmp.service';
 import { Hotkey, HotkeysService } from 'angular2-hotkeys';
+
 import { distinctUntilChanged, Subscription } from 'rxjs';
 import { SettingsService } from '../settings/settings.service';
 import { DialogService } from '../dialog/dialog.service';
@@ -28,6 +29,7 @@ export class ShortcutsService implements OnDestroy {
   private hotKeys: Hotkey[] = [];
   private editMode: boolean | null = null;
   private mapCreated = false;
+
   private readonly subscriptions = new Subscription();
 
   /**
@@ -92,7 +94,7 @@ export class ShortcutsService implements OnDestroy {
         },
       },
       {
-        keys: 'ctrl+e',
+        keys: 'mod+e',
         description: 'TOOLTIPS.EXPORT_MAP',
         callback: () => {
           this.mmpService.exportMap();
@@ -102,10 +104,32 @@ export class ShortcutsService implements OnDestroy {
 
     const editHotkeys: HotkeyOptions[] = [
       {
+        // Tab adds a child as in XMind, even on a focused button.
+        keys: 'tab',
+        description: 'TOOLTIPS.ADD_NODE',
+        callback: () => {
+          this.mmpService.addNode();
+        },
+      },
+      {
         keys: '+',
         description: 'TOOLTIPS.ADD_NODE',
         callback: () => {
           this.mmpService.addNode();
+        },
+      },
+      {
+        keys: 'enter',
+        description: 'TOOLTIPS.ADD_SIBLING_NODE',
+        callback: () => {
+          this.mmpService.addSibling('after');
+        },
+      },
+      {
+        keys: 'shift+enter',
+        description: 'TOOLTIPS.ADD_SIBLING_NODE_BEFORE',
+        callback: () => {
+          this.mmpService.addSibling('before');
         },
       },
       {
@@ -134,35 +158,35 @@ export class ShortcutsService implements OnDestroy {
         },
       },
       {
-        keys: 'ctrl+c',
+        keys: 'mod+c',
         description: 'TOOLTIPS.COPY_NODE',
         callback: () => {
           this.mmpService.copyNode();
         },
       },
       {
-        keys: 'ctrl+x',
+        keys: 'mod+x',
         description: 'TOOLTIPS.CUT_NODE',
         callback: () => {
           this.mmpService.cutNode();
         },
       },
       {
-        keys: 'ctrl+v',
+        keys: 'mod+v',
         description: 'TOOLTIPS.PASTE_NODE',
         callback: () => {
           this.mmpService.pasteNode();
         },
       },
       {
-        keys: 'ctrl+=',
+        keys: 'mod+=',
         description: 'TOOLTIPS.ZOOM_IN_MAP',
         callback: () => {
           this.mmpService.zoomIn();
         },
       },
       {
-        keys: 'ctrl+-',
+        keys: 'mod+-',
         description: 'TOOLTIPS.ZOOM_OUT_MAP',
         callback: () => {
           this.mmpService.zoomOut();
@@ -197,7 +221,7 @@ export class ShortcutsService implements OnDestroy {
         },
       },
       {
-        keys: 'enter',
+        keys: ['f2', 'space'],
         description: 'TOOLTIPS.START_EDIT_NODE',
         callback: () => {
           this.mmpService.editNode();

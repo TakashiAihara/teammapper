@@ -5,6 +5,10 @@ import { ShortcutsService } from 'src/app/core/services/shortcuts/shortcuts.serv
 import { ShortcutListComponent } from './shortcut-list.component';
 
 describe('ShortcutListComponent', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   function render(hotKeys: Hotkey[]): HTMLElement {
     TestBed.configureTestingModule({
       imports: [ShortcutListComponent, TranslateModule.forRoot()],
@@ -38,6 +42,22 @@ describe('ShortcutListComponent', () => {
     expect(items[0].querySelector('.description')?.textContent?.trim()).toBe(
       'TOOLTIPS.COPY_NODE'
     );
+  });
+
+  it.each([
+    ['MacIntel', 'cmd'],
+    ['Linux x86_64', 'ctrl'],
+  ])('shows mod on %s as %s', (platform, label) => {
+    jest.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
+
+    const element = render([
+      new Hotkey('mod+c', () => false, undefined, 'TOOLTIPS.COPY_NODE'),
+    ]);
+
+    expect(keysOf(element.querySelectorAll('li.shortcut')[0])).toEqual([
+      label,
+      'c',
+    ]);
   });
 
   it('keeps + as a single key', () => {
