@@ -13,6 +13,11 @@ interface HotkeyOptions {
   duringArrowMode?: boolean;
   /** Whether the shortcut drives arrow mode, which the `arrows` flag gates. */
   arrowsFlag?: boolean;
+  /**
+   * Whether a focused control owns the key (Tab moves the focus, Enter
+   * presses a button), so the shortcut acts only while no control has focus.
+   */
+  mapFocusOnly?: boolean;
   /** Return true to leave the key to the browser. */
   callback: (event?: KeyboardEvent) => boolean | void;
 }
@@ -103,17 +108,24 @@ export class ShortcutsService implements OnDestroy {
 
     const editHotkeys: HotkeyOptions[] = [
       {
-        keys: ['tab', '+'],
+        keys: 'tab',
         description: 'TOOLTIPS.ADD_NODE',
-        callback: event => {
-          // Tab on a focused control keeps moving the focus, for keyboard users.
-          if (event?.key === 'Tab' && !this.focusOnMap(event)) return true;
+        mapFocusOnly: true,
+        callback: () => {
+          this.mmpService.addNode();
+        },
+      },
+      {
+        keys: '+',
+        description: 'TOOLTIPS.ADD_NODE',
+        callback: () => {
           this.mmpService.addNode();
         },
       },
       {
         keys: 'enter',
         description: 'TOOLTIPS.ADD_SIBLING_NODE',
+        mapFocusOnly: true,
         callback: () => {
           this.mmpService.addSibling('after');
         },
@@ -121,6 +133,7 @@ export class ShortcutsService implements OnDestroy {
       {
         keys: 'shift+enter',
         description: 'TOOLTIPS.ADD_SIBLING_NODE_BEFORE',
+        mapFocusOnly: true,
         callback: () => {
           this.mmpService.addSibling('before');
         },
@@ -294,13 +307,15 @@ export class ShortcutsService implements OnDestroy {
   }
 
   /**
-   * Make the hot key do nothing while no map exists, and while arrow mode is
-   * active unless the hot key is marked `duringArrowMode`.
+   * Leave a `mapFocusOnly` key to a focused control. Otherwise make the hot
+   * key do nothing while no map exists, and while arrow mode is active
+   * unless the hot key is marked `duringArrowMode`.
    */
   private requireMap(options: HotkeyOptions): HotkeyOptions {
     return {
       ...options,
       callback: event => {
+        if (options.mapFocusOnly && this.controlHasFocus(event)) return true;
         if (!this.mapCreated) return;
         if (this.mmpService.isArrowMode() && !options.duringArrowMode) return;
         return options.callback(event);
@@ -308,12 +323,14 @@ export class ShortcutsService implements OnDestroy {
     };
   }
 
-  /** Whether the key went to the map rather than to a focused control. */
-  private focusOnMap(event?: KeyboardEvent): boolean {
+  /**
+   * Whether the key went to a focused control. Nothing on the map takes the
+   * focus except a name being edited, and angular2-hotkeys already leaves
+   * keys in that to the edit.
+   */
+  private controlHasFocus(event?: KeyboardEvent): boolean {
     const target = event?.target;
-    if (!(target instanceof Element)) return true;
-
-    return target === document.body || target.closest('svg') !== null;
+    return target instanceof Element && target !== document.body;
   }
 
   /**

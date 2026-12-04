@@ -25,11 +25,20 @@ export class ShortcutListComponent implements OnInit {
       const keys = hotKey.combo[0];
 
       return {
-        keys: keys === '+' ? [keys] : keys.split('+'),
+        keys: keys === '+' ? [keys] : keys.split('+').map(this.keyLabel),
         // angular2-hotkeys widens this to `string | Function`; every hotkey
         // here comes from ShortcutsService, which only passes strings.
         description: hotKey.description as string,
       };
     });
+  }
+
+  /**
+   * Mousetrap reads `mod` as Cmd on Apple platforms and as Ctrl elsewhere,
+   * with the same platform test.
+   */
+  private keyLabel(key: string): string {
+    if (key !== 'mod') return key;
+    return /Mac|iPod|iPhone|iPad/.test(navigator.platform) ? 'cmd' : 'ctrl';
   }
 }

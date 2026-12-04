@@ -52,6 +52,21 @@ test.describe('XMind keys', () => {
     );
   });
 
+  test('Shift+Enter in a name edit breaks the line and adds no node', async ({
+    page,
+  }) => {
+    await page.getByText('Root node').click();
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('Line one');
+
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('Line two');
+    await page.keyboard.press('Enter');
+
+    await expect(nodes(page)).toHaveCount(2);
+    await expect(page.getByText('Line one')).toContainText('Line two');
+  });
+
   test('F2 edits the name of the selection', async ({ page }) => {
     await page.getByText('Root node').click();
     await page.keyboard.press('Tab');

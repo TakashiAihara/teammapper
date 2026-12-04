@@ -181,19 +181,27 @@ describe('Enter in a name edit', () => {
     };
   }
 
-  it('ends the edit and keeps the key from the map shortcuts', () => {
-    expect(pressInName({ code: 'Enter' })).toEqual({
-      editing: false,
-      reachedDocument: false,
-    });
-  });
+  it.each([
+    ['Enter', { key: 'Enter', code: 'Enter' }],
+    ['the keypad Enter', { key: 'Enter', code: 'NumpadEnter' }],
+  ])(
+    'ends the edit on %s and keeps the key from the map shortcuts',
+    (_label, init) => {
+      expect(pressInName(init)).toEqual({
+        editing: false,
+        reachedDocument: false,
+      });
+    }
+  );
 
   it.each([
-    ['Shift+Enter', { code: 'Enter', shiftKey: true }],
+    ['Shift+Enter', { key: 'Enter', shiftKey: true }],
     [
       'an Enter that confirms a composition',
-      { code: 'Enter', isComposing: true },
+      { key: 'Enter', isComposing: true },
     ],
+    // Safari reports a composition through keyCode 229 alone.
+    ['an Enter with keyCode 229', { key: 'Enter', keyCode: 229 }],
   ])('keeps editing on %s', (_label, init) => {
     expect(pressInName(init)).toEqual({ editing: true, reachedDocument: true });
   });

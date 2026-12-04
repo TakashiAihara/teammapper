@@ -40,6 +40,22 @@ describe('ShortcutListComponent', () => {
     );
   });
 
+  it.each([
+    ['MacIntel', 'cmd'],
+    ['Linux x86_64', 'ctrl'],
+  ])('shows mod on %s as %s', (platform, label) => {
+    jest.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
+
+    const element = render([
+      new Hotkey('mod+c', () => false, undefined, 'TOOLTIPS.COPY_NODE'),
+    ]);
+
+    expect(keysOf(element.querySelectorAll('li.shortcut')[0])).toEqual([
+      label,
+      'c',
+    ]);
+  });
+
   it('keeps + as a single key', () => {
     const element = render([
       new Hotkey('+', () => false, undefined, 'TOOLTIPS.ADD_NODE'),

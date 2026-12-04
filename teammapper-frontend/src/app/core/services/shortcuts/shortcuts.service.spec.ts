@@ -137,29 +137,45 @@ describe('ShortcutsService', () => {
       document.body.innerHTML = '';
     });
 
-    it('adds a child on Tab and keeps the key from the browser', () => {
-      expect(press('tab')).toBe(false);
-      expect(mmpService.addNode).toHaveBeenCalledTimes(1);
-    });
-
-    /** A keydown of `key` whose target is a focused button. */
-    function onButton(key: string): KeyboardEvent {
-      const button = document.body.appendChild(
-        document.createElement('button')
-      );
-      const event = new KeyboardEvent('keydown', { key });
-      Object.defineProperty(event, 'target', { value: button });
+    /** A keydown whose target is `target`, as the browser sends it. */
+    function keydownOn(target: Element): KeyboardEvent {
+      const event = new KeyboardEvent('keydown');
+      Object.defineProperty(event, 'target', { value: target });
       return event;
     }
 
-    it('leaves Tab on a focused button to the browser', () => {
-      expect(press('tab', onButton('Tab'))).toBe(true);
-      expect(mmpService.addNode).not.toHaveBeenCalled();
+    /** A keydown whose target is a focused button. */
+    function onButton(): KeyboardEvent {
+      return keydownOn(
+        document.body.appendChild(document.createElement('button'))
+      );
+    }
+
+    it('adds a child on Tab with no control focused', () => {
+      expect(press('tab', keydownOn(document.body))).toBe(false);
+      expect(mmpService.addNode).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['tab', 'enter', 'shift+enter'])(
+      'leaves %s on a focused button to the browser',
+      combo => {
+        expect(press(combo, onButton())).toBe(true);
+        expect({
+          added: mmpService.addNode.mock.calls.length,
+          siblings: mmpService.addSibling.mock.calls.length,
+        }).toEqual({ added: 0, siblings: 0 });
+      }
+    );
+
+    it('leaves Tab on a focused button to the browser before the map exists', () => {
+      mapCreated.next(false);
+
+      expect(press('tab', onButton())).toBe(true);
     });
 
     // Closing a dialog gives the focus back to the button that opened it.
     it('still adds a child on + with a focused button', () => {
-      expect(press('+', onButton('+'))).toBe(false);
+      expect(press('+', onButton())).toBe(false);
       expect(mmpService.addNode).toHaveBeenCalledTimes(1);
     });
 
@@ -167,7 +183,7 @@ describe('ShortcutsService', () => {
       ['enter', 'after'],
       ['shift+enter', 'before'],
     ])('adds a sibling on %s, %s the selection', (combo, position) => {
-      press(combo);
+      press(combo, keydownOn(document.body));
 
       expect(mmpService.addSibling.mock.calls).toEqual([[position]]);
     });

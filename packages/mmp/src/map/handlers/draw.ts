@@ -444,11 +444,12 @@ export default class Draw {
         name.blur();
       }
 
-      // Enter ends the edit as in XMind, and stops before the map's own Enter
-      // shortcut sees it. Shift+Enter still breaks the line, and an Enter
-      // that confirms an input method composition stays with the composition.
+      // Enter, on the keypad too, ends the edit as in XMind, and stops before
+      // the map's own Enter shortcut sees it. Shift+Enter still breaks the
+      // line, and an Enter that confirms an input method composition stays
+      // with the composition.
       if (
-        event.code === 'Enter' &&
+        event.key === 'Enter' &&
         !event.shiftKey &&
         !event.isComposing &&
         event.keyCode !== 229

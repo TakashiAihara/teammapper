@@ -443,7 +443,8 @@ export class MmpService implements OnDestroy {
   /**
    * Add a sibling right after or right before the selected node, as XMind
    * does on Enter and Shift+Enter, then select it and edit its name. A
-   * selected root has no siblings, so it gets a child instead.
+   * selected root has no siblings, so it gets a child instead, and so does a
+   * node whose parent a peer has just removed.
    */
   public addSibling(position: 'after' | 'before') {
     const selected = this.selectNode();
