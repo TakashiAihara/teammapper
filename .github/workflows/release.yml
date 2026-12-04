@@ -3,6 +3,9 @@ name: Create and publish a Docker image
 on:
   release:
     types: [published]
+  # fork only: the release event did not start the workflow right after
+  # Actions was enabled on the fork.
+  workflow_dispatch:
 
 permissions: {}
 
