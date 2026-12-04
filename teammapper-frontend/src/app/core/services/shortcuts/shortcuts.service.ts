@@ -1,7 +1,8 @@
 import { Injectable, OnDestroy, inject } from '@angular/core';
 import { MmpService } from '../mmp/mmp.service';
 import { Hotkey, HotkeysService } from 'angular2-hotkeys';
-import { distinctUntilChanged, fromEvent, Subscription } from 'rxjs';
+import { FocusMonitor, FocusOrigin } from '@angular/cdk/a11y';
+import { distinctUntilChanged, Subscription } from 'rxjs';
 import { SettingsService } from '../settings/settings.service';
 import { DialogService } from '../dialog/dialog.service';
 
@@ -30,12 +31,12 @@ export class ShortcutsService implements OnDestroy {
   private hotkeysService = inject(HotkeysService);
   private settingsService = inject(SettingsService);
   private dialogService = inject(DialogService);
+  private focusMonitor = inject(FocusMonitor);
 
   private hotKeys: Hotkey[] = [];
   private editMode: boolean | null = null;
   private mapCreated = false;
-  private pointerTarget: EventTarget | null = null;
-  private focusFromPointer = false;
+  private focusOrigin: FocusOrigin = null;
   private readonly subscriptions = new Subscription();
 
   /**
@@ -62,31 +63,18 @@ export class ShortcutsService implements OnDestroy {
     this.trackFocusOrigin();
   }
 
-  /**
-   * Remember whether the current focus came from a pointer press on the
-   * focused control. The browser fires pointerdown before focusin.
-   */
+  /** Remember how the focus inside the page last moved. */
   private trackFocusOrigin() {
-    const options = { capture: true };
     this.subscriptions.add(
-      fromEvent(document, 'pointerdown', options).subscribe(event => {
-        this.pointerTarget = event.target;
-      })
-    );
-    this.subscriptions.add(
-      fromEvent(document, 'focusin', options).subscribe(event => {
-        const target = event.target;
-        this.focusFromPointer =
-          target instanceof Node &&
-          this.pointerTarget instanceof Node &&
-          target.contains(this.pointerTarget);
-        this.pointerTarget = null;
+      this.focusMonitor.monitor(document.body, true).subscribe(origin => {
+        this.focusOrigin = origin;
       })
     );
   }
 
   ngOnDestroy() {
     this.subscriptions.unsubscribe();
+    this.focusMonitor.stopMonitoring(document.body);
   }
 
   public registerHotKeys() {
@@ -357,17 +345,16 @@ export class ShortcutsService implements OnDestroy {
   /**
    * Whether the key went to a control the keyboard or the app focused, such
    * as a link in a node or the button a dialog gave the focus back to.
-   * Chrome also focuses a button the mouse clicks, and that focus does not
-   * count, so Enter after a click on Bold still adds a sibling. Chrome turns
-   * `:focus-visible` on at the keydown, so it cannot tell the two apart.
+   * Chrome also focuses a button the mouse or a touch presses, and that
+   * focus does not count, so Enter after a click on Bold adds a sibling.
+   * `:focus-visible` cannot tell the two apart: Chrome turns it on at the
+   * keydown (the E2E for a click on Bold failed with it).
    */
   private controlHasFocus(event?: KeyboardEvent): boolean {
     const target = event?.target;
-    return (
-      target instanceof Element &&
-      target !== document.body &&
-      !this.focusFromPointer
-    );
+    const byPointer =
+      this.focusOrigin === 'mouse' || this.focusOrigin === 'touch';
+    return target instanceof Element && target !== document.body && !byPointer;
   }
 
   /**

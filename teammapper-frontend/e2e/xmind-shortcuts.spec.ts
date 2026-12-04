@@ -78,8 +78,9 @@ test.describe('XMind keys', () => {
     await page.keyboard.press('Enter');
 
     await expect(nodes(page)).toHaveCount(2);
-    expect(await page.getByText('Line one').innerText()).toMatch(
-      /Line one\s*\n\s*Line two/
+    await expect(page.getByText('Line one')).toHaveText(
+      /Line one\s*\n\s*Line two/,
+      { useInnerText: true }
     );
   });
 

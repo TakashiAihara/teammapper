@@ -152,8 +152,12 @@ describe('ShortcutsService', () => {
       const button = document.body.appendChild(
         document.createElement('button')
       );
+      // The cdk reads a mousedown with no button or no click count as a
+      // screen reader's.
       if (byPointer) {
-        button.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        button.dispatchEvent(
+          new MouseEvent('mousedown', { bubbles: true, buttons: 1, detail: 1 })
+        );
       }
       button.focus();
       return keydownOn(button);
@@ -165,7 +169,12 @@ describe('ShortcutsService', () => {
     });
 
     it('leaves Enter to a button the keyboard focused after a click elsewhere', () => {
-      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      document.body.dispatchEvent(
+        new MouseEvent('mousedown', { bubbles: true, buttons: 1, detail: 1 })
+      );
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, key: 'Tab' })
+      );
 
       expect(press('enter', onButton())).toBe(true);
     });
