@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HotkeysService } from 'angular2-hotkeys';
+import { ExtendedKeyboardEvent, HotkeysService } from 'angular2-hotkeys';
 import { BehaviorSubject } from 'rxjs';
 import { DialogService } from '../dialog/dialog.service';
 import { MmpService } from '../mmp/mmp.service';
@@ -28,19 +28,25 @@ describe('ShortcutsService', () => {
     getAdditionalMapOptions: jest.Mock;
     removeSelected: jest.Mock;
     addNode: jest.Mock;
+    addSibling: jest.Mock;
+    editNode: jest.Mock;
+    copyNode: jest.Mock;
     startArrowMode: jest.Mock;
     stopArrowMode: jest.Mock;
     isArrowMode: jest.Mock;
   };
 
   /** Run the callback of the hotkey bound to `combo`. */
-  function press(combo: string): void {
+  function press(
+    combo: string,
+    event = new KeyboardEvent('keydown')
+  ): boolean | ExtendedKeyboardEvent {
     const hotkey = service
       .getHotKeys()
       .find(candidate => candidate.combo.includes(combo));
     if (!hotkey) throw new Error(`No hotkey for ${combo}`);
 
-    hotkey.callback(new KeyboardEvent('keydown'), combo);
+    return hotkey.callback(event, combo);
   }
 
   beforeEach(() => {
@@ -52,6 +58,9 @@ describe('ShortcutsService', () => {
       updateNode: jest.fn(),
       removeSelected: jest.fn(),
       addNode: jest.fn(),
+      addSibling: jest.fn(),
+      editNode: jest.fn(),
+      copyNode: jest.fn(),
       startArrowMode: jest.fn(),
       stopArrowMode: jest.fn(),
       isArrowMode: jest.fn().mockReturnValue(false),
@@ -121,6 +130,60 @@ describe('ShortcutsService', () => {
     press('alt+s');
 
     expect(dialogService.openSettingsDialog).toHaveBeenCalledTimes(1);
+  });
+
+  describe('XMind keys', () => {
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    it('adds a child on Tab and keeps the key from the browser', () => {
+      expect(press('tab')).toBe(false);
+      expect(mmpService.addNode).toHaveBeenCalledTimes(1);
+    });
+
+    /** A keydown of `key` whose target is a focused button. */
+    function onButton(key: string): KeyboardEvent {
+      const button = document.body.appendChild(
+        document.createElement('button')
+      );
+      const event = new KeyboardEvent('keydown', { key });
+      Object.defineProperty(event, 'target', { value: button });
+      return event;
+    }
+
+    it('leaves Tab on a focused button to the browser', () => {
+      expect(press('tab', onButton('Tab'))).toBe(true);
+      expect(mmpService.addNode).not.toHaveBeenCalled();
+    });
+
+    // Closing a dialog gives the focus back to the button that opened it.
+    it('still adds a child on + with a focused button', () => {
+      expect(press('+', onButton('+'))).toBe(false);
+      expect(mmpService.addNode).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['enter', 'after'],
+      ['shift+enter', 'before'],
+    ])('adds a sibling on %s, %s the selection', (combo, position) => {
+      press(combo);
+
+      expect(mmpService.addSibling.mock.calls).toEqual([[position]]);
+    });
+
+    it('edits the name on F2', () => {
+      press('f2');
+
+      expect(mmpService.editNode).toHaveBeenCalledTimes(1);
+    });
+
+    // `mod` is Cmd on a Mac and Ctrl elsewhere.
+    it('copies on mod+c', () => {
+      press('mod+c');
+
+      expect(mmpService.copyNode).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('remove', () => {

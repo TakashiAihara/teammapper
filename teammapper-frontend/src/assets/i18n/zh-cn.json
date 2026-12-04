@@ -57,6 +57,8 @@
     "IMAGE_SIZE": "图片大小",
     "START_EDIT_NODE": "编辑节点",
     "ADD_NODE": "新增节点",
+    "ADD_SIBLING_NODE": "在后面新增同级节点",
+    "ADD_SIBLING_NODE_BEFORE": "在前面新增同级节点",
     "ADD_TREE": "添加树",
     "REMOVE_NODE": "删除所选箭头或节点",
     "CONNECT_WITH_ARROW": "用箭头连接所选节点",

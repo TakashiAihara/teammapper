@@ -57,6 +57,8 @@
     "TEXT_SIZE": "Cambia la dimensione del testo e del nodo",
     "IMAGE_SIZE": "Cambia la dimensione dell'immage del nodo",
     "ADD_NODE": "Aggiungi un nodo",
+    "ADD_SIBLING_NODE": "Aggiungi un nodo fratello dopo",
+    "ADD_SIBLING_NODE_BEFORE": "Aggiungi un nodo fratello prima",
     "ADD_TREE": "Aggiungi un albero",
     "REMOVE_NODE": "Rimuovi la freccia o il nodo selezionato",
     "CONNECT_WITH_ARROW": "Collega il nodo selezionato con una freccia",

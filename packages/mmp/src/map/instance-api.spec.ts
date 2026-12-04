@@ -142,3 +142,59 @@ describe('the window resize listener', () => {
     expect(centersOnResize(data)).toBe(true);
   });
 });
+
+describe('exportNode', () => {
+  it('returns the node with the id and leaves the selection', () => {
+    const { instance } = makeMap();
+
+    expect({
+      node: instance.exportNode('a')?.coordinates,
+      selected: instance.getSelectedNode()?.id,
+    }).toEqual({ node: { x: 200, y: 0 }, selected: 'root' });
+  });
+
+  it('returns null for a missing id', () => {
+    const { instance } = makeMap();
+
+    expect(instance.exportNode('missing')).toBeNull();
+  });
+});
+
+describe('Enter in a name edit', () => {
+  /** Press `init` in the name of `a` while it is edited. */
+  function pressInName(init: KeyboardEventInit) {
+    const { instance } = makeMap();
+    instance.selectNode('a');
+    instance.editNode();
+    const name = nameOf(groupOf('a'));
+    const reachedDocument = jest.fn();
+    document.addEventListener('keydown', reachedDocument);
+
+    name.dispatchEvent(
+      new KeyboardEvent('keydown', { bubbles: true, ...init })
+    );
+    document.removeEventListener('keydown', reachedDocument);
+
+    return {
+      editing: name.getAttribute('contenteditable') === 'true',
+      reachedDocument: reachedDocument.mock.calls.length > 0,
+    };
+  }
+
+  it('ends the edit and keeps the key from the map shortcuts', () => {
+    expect(pressInName({ code: 'Enter' })).toEqual({
+      editing: false,
+      reachedDocument: false,
+    });
+  });
+
+  it.each([
+    ['Shift+Enter', { code: 'Enter', shiftKey: true }],
+    [
+      'an Enter that confirms a composition',
+      { code: 'Enter', isComposing: true },
+    ],
+  ])('keeps editing on %s', (_label, init) => {
+    expect(pressInName(init)).toEqual({ editing: true, reachedDocument: true });
+  });
+});

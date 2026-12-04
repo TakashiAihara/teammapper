@@ -57,6 +57,8 @@
     "IMAGE_SIZE": "ノード画像のサイズを変更",
     "START_EDIT_NODE": "ノードテキストを編集",
     "ADD_NODE": "ノードを追加",
+    "ADD_SIBLING_NODE": "後ろに兄弟ノードを追加",
+    "ADD_SIBLING_NODE_BEFORE": "前に兄弟ノードを追加",
     "ADD_TREE": "ツリーを追加",
     "REMOVE_NODE": "選択した矢印またはノードを削除",
     "CONNECT_WITH_ARROW": "選択したノードを矢印で接続",

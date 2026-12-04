@@ -13,7 +13,8 @@ interface HotkeyOptions {
   duringArrowMode?: boolean;
   /** Whether the shortcut drives arrow mode, which the `arrows` flag gates. */
   arrowsFlag?: boolean;
-  callback: (event?: KeyboardEvent) => void;
+  /** Return true to leave the key to the browser. */
+  callback: (event?: KeyboardEvent) => boolean | void;
 }
 
 @Injectable({
@@ -92,7 +93,7 @@ export class ShortcutsService implements OnDestroy {
         },
       },
       {
-        keys: 'ctrl+e',
+        keys: 'mod+e',
         description: 'TOOLTIPS.EXPORT_MAP',
         callback: () => {
           this.mmpService.exportMap();
@@ -102,10 +103,26 @@ export class ShortcutsService implements OnDestroy {
 
     const editHotkeys: HotkeyOptions[] = [
       {
-        keys: '+',
+        keys: ['tab', '+'],
         description: 'TOOLTIPS.ADD_NODE',
-        callback: () => {
+        callback: event => {
+          // Tab on a focused control keeps moving the focus, for keyboard users.
+          if (event?.key === 'Tab' && !this.focusOnMap(event)) return true;
           this.mmpService.addNode();
+        },
+      },
+      {
+        keys: 'enter',
+        description: 'TOOLTIPS.ADD_SIBLING_NODE',
+        callback: () => {
+          this.mmpService.addSibling('after');
+        },
+      },
+      {
+        keys: 'shift+enter',
+        description: 'TOOLTIPS.ADD_SIBLING_NODE_BEFORE',
+        callback: () => {
+          this.mmpService.addSibling('before');
         },
       },
       {
@@ -134,35 +151,35 @@ export class ShortcutsService implements OnDestroy {
         },
       },
       {
-        keys: 'ctrl+c',
+        keys: 'mod+c',
         description: 'TOOLTIPS.COPY_NODE',
         callback: () => {
           this.mmpService.copyNode();
         },
       },
       {
-        keys: 'ctrl+x',
+        keys: 'mod+x',
         description: 'TOOLTIPS.CUT_NODE',
         callback: () => {
           this.mmpService.cutNode();
         },
       },
       {
-        keys: 'ctrl+v',
+        keys: 'mod+v',
         description: 'TOOLTIPS.PASTE_NODE',
         callback: () => {
           this.mmpService.pasteNode();
         },
       },
       {
-        keys: 'ctrl+=',
+        keys: 'mod+=',
         description: 'TOOLTIPS.ZOOM_IN_MAP',
         callback: () => {
           this.mmpService.zoomIn();
         },
       },
       {
-        keys: 'ctrl+-',
+        keys: 'mod+-',
         description: 'TOOLTIPS.ZOOM_OUT_MAP',
         callback: () => {
           this.mmpService.zoomOut();
@@ -197,7 +214,7 @@ export class ShortcutsService implements OnDestroy {
         },
       },
       {
-        keys: 'enter',
+        keys: 'f2',
         description: 'TOOLTIPS.START_EDIT_NODE',
         callback: () => {
           this.mmpService.editNode();
@@ -286,9 +303,17 @@ export class ShortcutsService implements OnDestroy {
       callback: event => {
         if (!this.mapCreated) return;
         if (this.mmpService.isArrowMode() && !options.duringArrowMode) return;
-        options.callback(event);
+        return options.callback(event);
       },
     };
+  }
+
+  /** Whether the key went to the map rather than to a focused control. */
+  private focusOnMap(event?: KeyboardEvent): boolean {
+    const target = event?.target;
+    if (!(target instanceof Element)) return true;
+
+    return target === document.body || target.closest('svg') !== null;
   }
 
   /**
@@ -304,11 +329,7 @@ export class ShortcutsService implements OnDestroy {
   private getHotKey(options: HotkeyOptions) {
     return new Hotkey(
       options.keys,
-      (event: KeyboardEvent) => {
-        options.callback(event);
-
-        return false;
-      },
+      (event: KeyboardEvent) => options.callback(event) === true,
       undefined,
       options.description
     );

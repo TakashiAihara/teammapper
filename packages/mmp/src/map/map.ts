@@ -157,6 +157,7 @@ export default class MmpMap {
       existNode: this.nodes.existNode,
       exportAsImage: this.export.asImage,
       exportAsJSON: this.export.asJSON,
+      exportNode: id => this.nodes.exportNode(id),
       exportRootProperties: () => this.nodes.mainRoot(),
       highlightNode: this.nodes.highlightNodeWithColor,
       new: this.loader.load,
@@ -214,6 +215,8 @@ export interface MmpInstance {
   existNode: (id?: string) => boolean;
   exportAsImage: (callback: (url: string) => void, type?: string) => void;
   exportAsJSON: () => MapSnapshot;
+  /** A copy of the node with `id`, or null when the map lacks it. */
+  exportNode: (id: string) => ExportNodeProperties | null;
   exportRootProperties: () => ExportNodeProperties | null;
   highlightNode: (id: string, color: string) => void;
   new: (nodes?: MapSnapshot, arrows?: unknown[]) => void;

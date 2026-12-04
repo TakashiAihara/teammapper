@@ -57,6 +57,8 @@
     "IMAGE_SIZE": "Alterar o tamanho da imagem do nó",
     "START_EDIT_NODE": "Edit node text",
     "ADD_NODE": "Adicionar um nó",
+    "ADD_SIBLING_NODE": "Adicionar um nó irmão depois",
+    "ADD_SIBLING_NODE_BEFORE": "Adicionar um nó irmão antes",
     "ADD_TREE": "Adicionar uma árvore",
     "REMOVE_NODE": "Remover a seta ou o nó selecionado",
     "CONNECT_WITH_ARROW": "Conectar o nó selecionado com uma seta",

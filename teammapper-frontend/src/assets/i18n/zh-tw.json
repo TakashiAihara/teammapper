@@ -57,6 +57,8 @@
     "TEXT_SIZE": "變更節點文字大小",
     "IMAGE_SIZE": "變更節點圖片大小",
     "ADD_NODE": "新增節點",
+    "ADD_SIBLING_NODE": "在後面新增同級節點",
+    "ADD_SIBLING_NODE_BEFORE": "在前面新增同級節點",
     "ADD_TREE": "新增樹",
     "REMOVE_NODE": "移除所選箭頭或節點",
     "CONNECT_WITH_ARROW": "用箭頭連接所選節點",

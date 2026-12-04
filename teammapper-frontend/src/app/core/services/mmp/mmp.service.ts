@@ -20,6 +20,7 @@ import {
   ExportNodeProperties,
   MapArrow,
   MapExport,
+  MapNodeCoordinates,
   MapOptions,
   MapSnapshot,
   NodeProperty,
@@ -41,6 +42,9 @@ import {
 } from './node-images';
 import { ReportedMapStoreError } from '../map-backend/map-store';
 import { ExportService } from '../export/export.service';
+
+// mmp stacks a new child this far below its lowest sibling.
+const SIBLING_GAP = 60;
 
 /**
  * `catch` binds `unknown`. mmp throws the conditions below as `Error` instances
@@ -433,11 +437,76 @@ export class MmpService implements OnDestroy {
     const parent = this.selectNode();
     if (!parent) return;
 
-    const node = this.map.addNode(this.newNodeProperties(parent), parent.id);
+    this.addAndEdit(this.newNodeProperties(parent), parent.id);
+  }
+
+  /**
+   * Add a sibling right after or right before the selected node, as XMind
+   * does on Enter and Shift+Enter, then select it and edit its name. A
+   * selected root has no siblings, so it gets a child instead.
+   */
+  public addSibling(position: 'after' | 'before') {
+    const selected = this.selectNode();
+    if (!selected) return;
+
+    const parent = selected.parent
+      ? this.map.exportNode(selected.parent)
+      : null;
+    if (!parent) return this.addNode();
+
+    const props = this.newNodeProperties(parent);
+    props.coordinates = this.siblingCoordinates(selected, parent, position);
+    this.addAndEdit(props, parent.id);
+  }
+
+  /** Add a node under `parentId`, then select it and edit its name. */
+  private addAndEdit(props: UserNodeProperties, parentId: string) {
+    const node = this.map.addNode(props, parentId);
     if (!node) return;
 
     this.selectNode(node.id);
     this.editNode();
+  }
+
+  /**
+   * Where a sibling added after or before `selected` goes: halfway to the
+   * neighboring sibling on the same side of the parent, or one sibling gap
+   * past `selected` when it has no neighbor there.
+   *
+   * shortcut: the halfway point can overlap tightly packed siblings until
+   * the user distributes the nodes; place it in mmp if that gets in the way.
+   */
+  private siblingCoordinates(
+    selected: ExportNodeProperties,
+    parent: ExportNodeProperties,
+    position: 'after' | 'before'
+  ): MapNodeCoordinates | undefined {
+    if (!selected.coordinates) return undefined;
+
+    const { x, y } = selected.coordinates;
+    const ys = this.sameSideSiblings(selected, parent).flatMap(
+      node => node.coordinates?.y ?? []
+    );
+    const neighbor =
+      position === 'after'
+        ? Math.min(...ys.filter(other => other > y))
+        : Math.max(...ys.filter(other => other < y));
+    const step = position === 'after' ? SIBLING_GAP : -SIBLING_GAP;
+
+    return { x, y: Number.isFinite(neighbor) ? (y + neighbor) / 2 : y + step };
+  }
+
+  /** The children of `parent` on the same side of it as `selected`. */
+  private sameSideSiblings(
+    selected: ExportNodeProperties,
+    parent: ExportNodeProperties
+  ): ExportNodeProperties[] {
+    const side = (node: ExportNodeProperties) =>
+      Math.sign((node.coordinates?.x ?? 0) - (parent.coordinates?.x ?? 0));
+
+    return this.map
+      .nodeChildren(parent.id)
+      .filter(node => side(node) === side(selected));
   }
 
   /**
@@ -446,20 +515,20 @@ export class MmpService implements OnDestroy {
    */
   private newNodeProperties(parent: ExportNodeProperties): UserNodeProperties {
     const newProps: UserNodeProperties = { name: '' };
-    const branch = parent.colors?.branch || this.autoBranchColor();
+    const branch = parent.colors?.branch || this.autoBranchColor(parent.id);
     if (branch) newProps.colors = { branch };
     return newProps;
   }
 
   /**
-   * The automatic branch color for the next child of the selected node, or
-   * null when the user settings turn automatic branch colors off.
+   * The automatic branch color for the next child of `parentId`, or null
+   * when the user settings turn automatic branch colors off.
    */
-  private autoBranchColor(): string | null {
+  private autoBranchColor(parentId: string): string | null {
     const settings = this.settingsService.getCachedUserSettings();
     if (settings?.mapOptions?.autoBranchColors !== true) return null;
 
-    const children = this.nodeChildren().length;
+    const children = this.map.nodeChildren(parentId).length;
     return this.branchColors[children % this.branchColors.length];
   }
 
