@@ -146,6 +146,8 @@ jobs:
 
   sbom:
     needs: merge
+    # sbom.yml accepts main and v* tags only; a run by hand from a branch stops at the image.
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
       packages: read
